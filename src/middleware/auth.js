@@ -10,10 +10,7 @@ async function hydrateFromLastSession(req) {
   } catch { /* cicho w dev */ }
 }
 
-exports.requireAuth = async (req, res, next) => {
-  if (!req.session.user && process.env.NODE_ENV !== 'production') {
-    await hydrateFromLastSession(req);
-  }
+exports.requireAuth = (req, res, next) => {
   if (!req.session.user) return res.status(401).json({ message: 'Unauthorized' });
   next();
 };

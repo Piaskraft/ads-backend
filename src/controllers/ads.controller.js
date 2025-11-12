@@ -35,11 +35,13 @@ exports.create = async (req, res) => {
   try {
     const uid = req.session.user?.id;
     if (!uid) {
-      deleteUploadIfExists(uploaded);
+      if (uploaded) require('../utils/fsHelpers').deleteUploadIfExists(uploaded);
       return res.status(401).json({ message: 'Unauthorized' });
     }
 
     if (uploaded) {
+      const { uploadsPath, deleteUploadIfExists } = require('../utils/fsHelpers');
+      const getImageFileType = require('../utils/getImageFileType');
       const mime = getImageFileType(uploadsPath(uploaded));
       if (!['image/jpeg', 'image/png', 'image/webp'].includes(mime)) {
         deleteUploadIfExists(uploaded);
@@ -47,9 +49,11 @@ exports.create = async (req, res) => {
       }
     }
 
-    const data = pick(req.body, ['title', 'content', 'price', 'location']);
-    const ad = await Ad.create({
-      ...data,
+    const pick = (obj, keys)=>keys.reduce((a,k)=>obj[k]!==undefined?(a[k]=obj[k],a):a,{});
+    const data = pick(req.body, ['title','content','price','location']);
+
+    const ad = await require('../models/Ad.model').create({
+      ...data,              
       author: uid,
       published: new Date(),
       image: uploaded,
@@ -58,12 +62,12 @@ exports.create = async (req, res) => {
     const populated = await ad.populate('author', 'login phone avatar');
     res.status(201).json(populated);
   } catch (e) {
-    deleteUploadIfExists(req.file?.filename);
-    if (e.name === 'ValidationError')
-      return res.status(400).json({ message: 'Validation error' });
+    if (req.file?.filename) require('../utils/fsHelpers').deleteUploadIfExists(req.file.filename);
+    if (e.name === 'ValidationError') return res.status(400).json({ message: 'Validation error' });
     res.status(500).json({ message: 'Server error' });
   }
 };
+
 
 // PATCH /api/ads/:id
 exports.update = async (req, res) => {

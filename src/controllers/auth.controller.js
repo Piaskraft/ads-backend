@@ -56,9 +56,24 @@ exports.login = async (req, res) => {
 
 exports.user = (req, res) => res.json({ user: req.session.user || null });
 
+const COOKIE_NAME = 'connect.sid';
+
 exports.logout = async (req, res) => {
   try {
-    if (process.env.NODE_ENV === 'production') req.session.destroy(() => res.status(204).end());
-    else { await Session.deleteMany({}); res.status(204).end(); }
-  } catch { res.status(500).json({ message: 'Server error' }); }
+    // wyczyść usera i zniszcz sesję w store
+    req.session.user = null;
+    await new Promise(resolve => req.session.destroy(resolve));
+
+    // wyczyść cookie po stronie przeglądarki
+    res.clearCookie(COOKIE_NAME, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+      path: '/', // musi zgadzać się z app.js
+    });
+
+    return res.status(204).end();
+  } catch {
+    return res.status(500).json({ message: 'Server error' });
+  }
 };

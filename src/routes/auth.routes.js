@@ -6,6 +6,7 @@ const upload = require('../middleware/upload');
 router.post('/register', upload.single('avatar'), ctrl.register);
 router.post('/login', ctrl.login);
 router.get('/user', ctrl.user);
-router.delete('/logout', requireAuth, ctrl.logout);
+router.delete('/logout', ctrl.logout);
+
 
 module.exports = router;
